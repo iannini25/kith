@@ -29,7 +29,7 @@ export function parseFlags(argv: string[]): {
       } else {
         const key = arg.slice(2);
         const next = mainArgs[i + 1];
-        if (!BOOLEAN_FLAGS.has(key) && next && !next.startsWith('--')) {
+        if (!BOOLEAN_FLAGS.has(key) && next && next !== '-h' && !next.startsWith('--')) {
           flags[key] = next;
           i++;
         } else {
@@ -49,6 +49,8 @@ export function parseFlags(argv: string[]): {
       const val = arg.slice(3);
       flags.m = val;
       flags.message = val;
+    } else if (arg === '-h') {
+      flags.help = true;
     } else if (arg === '-w') {
       flags.watch = true;
     } else {
@@ -77,7 +79,26 @@ export async function interruptible<T>(run: (signal: AbortSignal) => Promise<T>)
   }
 }
 
-export function printHelp(all = false): void {
+const commandUsage = new Map([
+  ['begin', `kith begin [--agent <id>] [--title <title>] [--summary <text>] [--scope <globs>]
+             [--owner-pid <pid>] [--client <name>] [--lease-ms <ms>]
+             [--worktree | --adopt[=<path>]] [--wait] [--wait-ms <ms>]
+             [--session-token <token>] [--repo <checkout>]`],
+  ['session start', `kith session start [--agent <id>] [--owner-pid <pid>] [--shell] [--new]
+                     [--client <name>] [--lease-ms <ms>] [--session-token <token>] [--repo <checkout>]
+
+Use --shell to print session exports. It requires --owner-pid "$$" from the calling shell.`],
+  ['complete', `kith complete [--agent <id>] [--session-token <token>]
+                [--merge <branch>] [--verify <cmd>] [--repo <checkout>]`],
+]);
+
+export function printHelp(all = false, command = ''): void {
+  const usage = commandUsage.get(command);
+  if (usage) {
+    console.log(`Usage: ${usage}`);
+    return;
+  }
+
   console.log(`Kith (v${KITH_VERSION}) — Local coordination for coding agents
 
 Zero-config safety net for parallel coding agents. Runs locally via MCP and passive hooks.
@@ -107,7 +128,8 @@ Low-level coordination & plumbing commands:
   kith setup [checkout] [--no-radar] [--dry-run]         Legacy alias for install with project guidance
   kith watch [checkout] [--once --json]                  Observe worktree file overlaps without locks
   kith menubar [checkout]                                Open read-only macOS menu-bar radar
-  kith session start|end --agent <id> --owner-pid <pid>  Manage capability-owned session
+  kith session start [--owner-pid <pid>] [--shell]       Start a capability-owned session
+  kith session end [--agent <id>]                       End a capability-owned session
   kith heartbeat --agent <id>                            Renew session lease
   kith begin --agent <id> --title <t> --scope <g>        Declare task intent & acquire scope locks
   kith complete --agent <id> [--merge] [--verify <cmd>]  Integrate branch & run verification

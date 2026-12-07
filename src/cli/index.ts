@@ -85,7 +85,12 @@ async function main(): Promise<void> {
     : (targetFromPositional ?? (cmd === 'mcp' ? process.env.CLAUDE_PROJECT_DIR : undefined) ?? process.cwd());
 
   if (flags.version || cmd === 'version') { console.log(KITH_VERSION); return; }
-  if (flags.help || cmd === 'help') { printHelp(Boolean(flags.all)); return; }
+  if (flags.help || cmd === 'help') {
+    const [helpCommand, helpSubcommand] = cmd === 'help' ? positional.slice(1) : positional;
+    const helpTopic = helpCommand === 'session' ? `session ${helpSubcommand ?? ''}` : helpCommand;
+    printHelp(Boolean(flags.all), helpTopic);
+    return;
+  }
 
   if (cmd === 'init') {
     const integrations = typeof flags.only === 'string' ? flags.only.split(',') : undefined;

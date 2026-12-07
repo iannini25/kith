@@ -22,6 +22,20 @@ it('help, version, and invalid commands do not create local state', () => {
   }
   expect(fs.readdirSync(root)).toEqual([]);
 });
+it.each([
+  { command: ['begin'], options: ['--owner-pid', '--scope'] },
+  { command: ['session', 'start'], options: ['--owner-pid', '--shell'] },
+  { command: ['complete'], options: ['--merge', '--verify'] },
+])('shows help for $command without creating coordination state', ({ command, options }) => {
+  for (const args of [[...command, '-h'], [...command, '--help'], ['help', ...command]]) {
+    const result = run(...args);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`Usage: kith ${command.join(' ')}`);
+    for (const option of options) expect(result.stdout).toContain(option);
+    expect(fs.readdirSync(root)).toEqual([]);
+  }
+});
+
 it('previews setup and rejects an invalid integration without writes', () => {
   const preview = run('init', '--dry-run', '--only', 'agents');
   expect(preview.status).toBe(0); expect(JSON.parse(preview.stdout).dryRun).toBe(true);
